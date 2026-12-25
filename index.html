@@ -11,6 +11,7 @@ header{background:linear-gradient(135deg,var(--primary),var(--dark));color:white
 .card{background:white;border-radius:16px;padding:22px;box-shadow:var(--shadow);min-width:0}h2{color:var(--primary);font-size:20px;margin:0 0 16px}p{margin:8px 0}.muted,small{color:var(--muted);font-size:13px}.zone{display:block;border:3px dashed var(--border);border-radius:14px;padding:30px 12px;text-align:center;background:var(--bg);cursor:pointer}.zone:hover,.zone.active{border-color:var(--primary);background:var(--light)}.zone strong{display:block;font-size:18px}.zone .icon{font-size:36px}.btn{border:0;border-radius:10px;background:var(--primary);color:white;padding:11px 15px;font-weight:650}.secondary{background:var(--bg);color:var(--primary);border:1px solid var(--border)}.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.full{width:100%}
 .stage{background:#edf0f2;border-radius:12px;min-height:180px;display:grid;place-items:center;overflow:hidden;touch-action:pan-y;position:relative}.stage canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}.stage .empty{color:var(--muted);padding:25px;text-align:center}.nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}.thumbs{display:flex;gap:8px;overflow-x:auto;padding:5px 2px 10px}.thumb{position:relative;flex:0 0 76px;height:66px;padding:0;border:2px solid transparent;border-radius:8px;background:#e6e8ea;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}.thumb.selected{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}.thumb span{position:absolute;bottom:0;right:0;background:#000a;color:white;font-size:10px;padding:1px 4px}.filename{overflow-wrap:anywhere;font-size:14px;font-weight:600}
 label.field{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}.control{width:100%;border:1px solid var(--border);border-radius:8px;padding:9px;background:white;color:var(--ink)}.range{display:flex;align-items:center;gap:10px}.range input{flex:1;min-width:0;accent-color:var(--primary)}.range output{min-width:48px;text-align:right;color:var(--primary);font-weight:700}.divider{border-top:1px solid var(--border);margin:18px 0}details summary{font-weight:650;color:var(--primary);cursor:pointer}.status{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#a32924}progress{width:100%;accent-color:var(--primary)}[hidden]{display:none!important}button.remove{color:#a32924}dialog{border:0;border-radius:14px;box-shadow:var(--shadow);max-width:min(420px,94vw);width:100%;padding:22px}dialog::backdrop{background:#0006}
+.pickerActions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}.picker{position:relative;display:inline-flex;align-items:center;justify-content:center;background:var(--primary);color:white;border-radius:10px;padding:12px 18px;font-weight:650;overflow:hidden;cursor:pointer}.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.picker:focus-within{outline:3px solid #b95645;outline-offset:2px}.picker:has(input:disabled){opacity:.5}
 </style>
 </head>
 <body>
@@ -18,8 +19,12 @@ label.field{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}.cont
 <main>
 <div class="column">
 <section class="card"><h2>1. Upload media</h2>
-<label class="zone" id="zone" for="files"><span class="icon">📁</span><strong>Choose photos or videos</strong><small>or drop multiple files here</small></label>
-<input id="files" type="file" accept="image/*,video/*" multiple hidden>
+<div class="zone" id="zone"><span class="icon">📁</span><strong>Choose photos or videos</strong><small>Choose multiple files or drop them here.</small>
+<div class="pickerActions">
+<label class="picker">Photos<input class="mediaPicker" type="file" accept="image/*" multiple></label>
+<label class="picker">Videos<input class="mediaPicker" type="file" accept="video/*" multiple></label>
+<label class="picker">Files / mixed<input class="mediaPicker" type="file" accept="image/*,video/*" multiple></label>
+</div></div>
 <div class="nav"><span id="count" class="muted">0 files</span><div class="actions"><button id="remove" class="btn secondary remove" disabled>Remove selected</button><button id="clear" class="btn secondary" disabled>Clear</button></div></div>
 </section>
 <section class="card"><h2>2. Preview</h2>
@@ -62,11 +67,15 @@ function updateLabels(){['opacity','height','position'].forEach(k=>{$(k+'Out').t
 function message(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error);}
 function dimensions(media){return media.videoWidth?[media.videoWidth,media.videoHeight]:[media.naturalWidth,media.naturalHeight];}
 function outputSize(w,h,ratio){if(ratio==='original')return [w,h];const [a,b]=ratio.split(':').map(Number);const r=a/b;return w/h>r?[w,Math.ceil(w/r)]:[Math.ceil(h*r),h];}
-function render(canvas,media,s){
+function render(canvas,media,s,preview=false){
  const [w,h]=dimensions(media);if(!w||!h)throw Error('Media dimensions are unavailable.');
- const [ow,oh]=outputSize(w,h,s.ratio);if(ow*oh>100000000||ow>32767||oh>32767)throw Error('Media exceeds the browser canvas size limit.');
- if(canvas.width!==ow)canvas.width=ow;if(canvas.height!==oh)canvas.height=oh;
- const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ const [ow,oh]=outputSize(w,h,s.ratio);
+ const scale=preview?Math.min(1,1400/ow,1400/oh):1;
+ if(!preview&&(ow*oh>100000000||ow>32767||oh>32767))throw Error('Media exceeds the browser canvas size limit.');
+ const cw=Math.max(1,Math.round(ow*scale)),ch=Math.max(1,Math.round(oh*scale));
+ if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Not enough memory to render this media.');
+ ctx.setTransform(cw/ow,0,0,ch/oh,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
  const imageX=(ow-w)/2,imageY=(oh-h)/2;
  ctx.clearRect(0,0,ow,oh);if(ow!==w||oh!==h){ctx.fillStyle=s.color;ctx.fillRect(0,0,ow,oh);}ctx.drawImage(media,imageX,imageY,w,h);
  const bar=Math.min(h,Math.max(1,Number(s.height)*w/1080));
@@ -78,7 +87,7 @@ function render(canvas,media,s){
 }
 function refreshPreview(){
  const version=++previewVersion,item=items[selected];$('empty').hidden=!!item;$('preview').hidden=!item;
- if(item){try{render($('preview'),item.media,settings());}catch(e){message(e.message,true);}}
+ if(item){try{render($('preview'),item.media,settings(),true);}catch(e){message(e.message,true);}}
  $('index').textContent=item?`${selected+1} / ${items.length}`:'0 / 0';$('filename').textContent=item?item.file.name:'';
  $('count').textContent=`${items.length} file${items.length===1?'':'s'}`;
  $('prev').disabled=busy||selected<=0;$('next').disabled=busy||selected>=items.length-1;
@@ -95,8 +104,11 @@ async function loadItem(file){
  const video=file.type.startsWith('video/')||/\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(file.name);
  const url=URL.createObjectURL(file);let media;
  try{
- if(video){media=document.createElement('video');media.preload='auto';media.playsInline=true;media.muted=true;const ready=eventOnce(media,'loadeddata');media.src=url;await ready;
- if(Number.isFinite(media.duration)&&media.duration>0.3){const seek=eventOnce(media,'seeked');media.currentTime=Math.min(1,media.duration/2);await seek;}
+ if(video){media=document.createElement('video');media.preload='auto';media.playsInline=true;media.setAttribute('webkit-playsinline','');media.muted=true;
+ const ready=eventOnce(media,'loadeddata');media.src=url;
+ // Some phones defer loading a frame until playback is requested.
+ const playback=media.play();if(playback)playback.catch(()=>{});
+ await ready;media.pause();
  }else{media=new Image();const ready=eventOnce(media,'load');media.src=url;await ready;}
  const [w,h]=dimensions(media);if(!w||!h)throw Error('No picture found.');const c=document.createElement('canvas');const scale=Math.min(1,160/w,120/h);c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));c.getContext('2d').drawImage(media,0,0,c.width,c.height);
  return {file,video,url,media,thumb:c.toDataURL('image/jpeg',.8)};
@@ -108,8 +120,10 @@ async function addFiles(files){if(busy||loading)return;loading=true;setLocked(tr
  finally{loading=false;setLocked(false);rebuildThumbs();message(`${added} file(s) added.`+(errors.length?'\n'+errors.join('\n'):''),!!errors.length);}
 }
 function release(item){if(item.video){item.media.pause();item.media.removeAttribute('src');item.media.load();}URL.revokeObjectURL(item.url);}
-function setLocked(lock){$('files').disabled=lock;$('settings').querySelectorAll('input,select,button').forEach(el=>el.disabled=lock);['quality','remove','clear','bulk','zip','prev','next'].forEach(id=>$(id).disabled=lock);}
-$('files').onchange=async e=>{const files=[...e.target.files];e.target.value='';await addFiles(files);};
+function setLocked(lock){document.querySelectorAll('.mediaPicker').forEach(el=>el.disabled=lock);$('settings').querySelectorAll('input,select,button').forEach(el=>el.disabled=lock);['quality','remove','clear','bulk','zip','prev','next'].forEach(id=>$(id).disabled=lock);}
+document.querySelectorAll('.mediaPicker').forEach(picker=>{
+ picker.addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)await addFiles(files);});
+});
 ['dragenter','dragover'].forEach(ev=>$('zone').addEventListener(ev,e=>{e.preventDefault();$('zone').classList.add('active');}));
 ['dragleave','drop'].forEach(ev=>$('zone').addEventListener(ev,e=>{e.preventDefault();$('zone').classList.remove('active');}));
 $('zone').ondrop=e=>addFiles([...e.dataTransfer.files]);

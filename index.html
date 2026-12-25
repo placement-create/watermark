@@ -1,308 +1,1641 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KUSOM Photo &amp; Video Watermark Tool</title>
-<style>
-:root{--primary:#77241c;--dark:#5a1b15;--light:#fff5f4;--bg:#f8f9fa;--ink:#212529;--muted:#626970;--border:#dee2e6;--white:#fff;--shadow:0 2px 10px #00000012}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #b95645;outline-offset:2px}
-header{background:linear-gradient(135deg,var(--primary),var(--dark));color:white;text-align:center;padding:26px 16px}h1{font-size:clamp(22px,5vw,34px);margin:0}header p{margin:5px 0 0}main{max-width:1220px;margin:auto;padding:20px;display:grid;gap:20px;align-items:start}.column{display:grid;gap:20px}@media(min-width:950px){main{grid-template-columns:minmax(0,1fr) minmax(340px,430px)}}
-.card{background:white;border-radius:16px;padding:22px;box-shadow:var(--shadow);min-width:0}h2{color:var(--primary);font-size:20px;margin:0 0 16px}p{margin:8px 0}.muted,small{color:var(--muted);font-size:13px}.zone{display:block;border:3px dashed var(--border);border-radius:14px;padding:30px 12px;text-align:center;background:var(--bg);cursor:pointer}.zone:hover,.zone.active{border-color:var(--primary);background:var(--light)}.zone strong{display:block;font-size:18px}.zone .icon{font-size:36px}.btn{border:0;border-radius:10px;background:var(--primary);color:white;padding:11px 15px;font-weight:650}.secondary{background:var(--bg);color:var(--primary);border:1px solid var(--border)}.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.full{width:100%}
-.stage{background:#edf0f2;border-radius:12px;min-height:180px;display:grid;place-items:center;overflow:hidden;touch-action:pan-y;position:relative}.stage canvas{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}.stage .empty{color:var(--muted);padding:25px;text-align:center}.nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}.thumbs{display:flex;gap:8px;overflow-x:auto;padding:5px 2px 10px}.thumb{position:relative;flex:0 0 76px;height:66px;padding:0;border:2px solid transparent;border-radius:8px;background:#e6e8ea;overflow:hidden}.thumb img{width:100%;height:100%;object-fit:cover}.thumb.selected{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}.thumb span{position:absolute;bottom:0;right:0;background:#000a;color:white;font-size:10px;padding:1px 4px}.filename{overflow-wrap:anywhere;font-size:14px;font-weight:600}
-label.field{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}.control{width:100%;border:1px solid var(--border);border-radius:8px;padding:9px;background:white;color:var(--ink)}.range{display:flex;align-items:center;gap:10px}.range input{flex:1;min-width:0;accent-color:var(--primary)}.range output{min-width:48px;text-align:right;color:var(--primary);font-weight:700}.divider{border-top:1px solid var(--border);margin:18px 0}details summary{font-weight:650;color:var(--primary);cursor:pointer}.status{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#a32924}progress{width:100%;accent-color:var(--primary)}[hidden]{display:none!important}button.remove{color:#a32924}dialog{border:0;border-radius:14px;box-shadow:var(--shadow);max-width:min(420px,94vw);width:100%;padding:22px}dialog::backdrop{background:#0006}
-.pickerActions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px}.picker{position:relative;display:inline-flex;align-items:center;justify-content:center;background:var(--primary);color:white;border-radius:10px;padding:12px 18px;font-weight:650;overflow:hidden;cursor:pointer}.picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.picker:focus-within{outline:3px solid #b95645;outline-offset:2px}.picker:has(input:disabled){opacity:.5}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>KUSOM Photo Watermark Tool</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #77241C;
+            --primary-dark: #5a1b15;
+            --primary-light: #fff5f4;
+            --text: #212529;
+            --text-muted: #6c757d;
+            --border: #dee2e6;
+            --bg: #f8f9fa;
+            --white: #ffffff;
+            --success: #28a745;
+            --info: #17a2b8;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --shadow-lg: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 24px 20px;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+
+        .header h1 {
+            font-size: clamp(20px, 5vw, 32px);
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .header p {
+            font-size: clamp(13px, 3vw, 16px);
+            opacity: 0.95;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .main-grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        @media (min-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr 480px;
+            }
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .settings-icon {
+            margin-left: auto;
+            cursor: pointer;
+            font-size: 20px;
+            opacity: 0.6;
+            transition: all 0.2s;
+            padding: 4px;
+        }
+
+        .settings-icon:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+
+        .badge {
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-left: auto;
+        }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 3px dashed var(--border);
+            border-radius: 16px;
+            padding: 48px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--bg);
+        }
+
+        .upload-zone:hover,
+        .upload-zone.active {
+            border-color: var(--primary);
+            background: var(--primary-light);
+            transform: translateY(-2px);
+        }
+
+        .upload-zone input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 56px;
+            margin-bottom: 12px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .upload-text {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .upload-subtext {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        /* Preview Grid */
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .preview-grid {
+                grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            }
+        }
+
+        .preview-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--bg);
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+
+        .preview-item:hover {
+            transform: scale(1.05);
+        }
+
+        .preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .preview-item .remove {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            background: rgba(220, 53, 69, 0.95);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .preview-item:hover .remove {
+            opacity: 1;
+        }
+
+        /* Aspect Ratio Selector */
+        .ratio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+        }
+
+        .ratio-option {
+            position: relative;
+        }
+
+        .ratio-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .ratio-option label {
+            display: block;
+            padding: 20px 16px;
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .ratio-option label:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .ratio-option input:checked + label {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .ratio-name {
+            display: block;
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+
+        .ratio-desc {
+            display: block;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        /* Settings Panel */
+        .settings-toggle {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            background: var(--bg);
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 16px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .settings-toggle:hover {
+            background: var(--primary-light);
+        }
+
+        .settings-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease;
+        }
+
+        .settings-content.open {
+            max-height: 800px;
+        }
+
+        .setting-group {
+            margin-bottom: 20px;
+        }
+
+        .setting-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 8px;
+        }
+
+        .setting-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .setting-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+
+        .slider-wrapper {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--border);
+            outline: none;
+            position: relative;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-value {
+            min-width: 50px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: right;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .slider-value:hover {
+            background: var(--primary-light);
+            border-color: var(--border);
+        }
+
+        .slider-value-input {
+            width: 50px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--primary);
+            text-align: right;
+            padding: 4px 8px;
+            border: 2px solid var(--primary);
+            border-radius: 6px;
+            background: white;
+        }
+
+        /* Preview Canvas */
+        .preview-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: var(--bg);
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .preview-container canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            display: inline-block;
+        }
+
+        .preview-hint {
+            margin-top: 12px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        @media (min-width: 1024px) {
+            .right-column {
+                position: sticky;
+                top: 20px;
+                align-self: start;
+            }
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 16px 24px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: var(--shadow);
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: var(--text-muted);
+            margin-top: 12px;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .btn-icon {
+            font-size: 20px;
+        }
+
+        .btn + .btn {
+            margin-top: 12px;
+        }
+
+        /* Apple Logo SVG Icon */
+        .apple-icon {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        /* Reset to Default Button */
+        .reset-defaults-btn {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg);
+            color: var(--text);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 16px;
+        }
+
+        .reset-defaults-btn:hover {
+            background: var(--primary-light);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        /* Hidden Admin Panel */
+        .admin-trigger {
+            position: fixed;
+            bottom: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            opacity: 0.05;
+            cursor: pointer;
+            z-index: 9999;
+        }
+
+        .admin-panel {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            z-index: 10000;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .admin-panel.show {
+            display: block;
+        }
+
+        .admin-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 9999;
+        }
+
+        .admin-overlay.show {
+            display: block;
+        }
+
+        .admin-panel h3 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .admin-setting {
+            margin-bottom: 16px;
+        }
+
+        .admin-setting label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text);
+        }
+
+        .admin-setting input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .admin-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .admin-buttons button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .admin-save {
+            background: var(--primary);
+            color: white;
+        }
+
+        .admin-save:hover {
+            background: var(--primary-dark);
+        }
+
+        .admin-cancel {
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .admin-cancel:hover {
+            background: #adb5bd;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-container.show {
+            display: block;
+        }
+
+        .progress-bar-wrapper {
+            width: 100%;
+            height: 48px;
+            background: var(--bg);
+            border-radius: 24px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #a02f25);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        /* Status Messages */
+        .status-message {
+            padding: 16px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 16px;
+            display: none;
+            text-align: center;
+        }
+
+        .status-message.show {
+            display: block;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 2px solid #c3e6cb;
+        }
+
+        .status-message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 2px solid #bee5eb;
+        }
+
+        .status-message.warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 2px solid #ffeaa7;
+        }
+
+        /* Info Box */
+        .info-box {
+            padding: 16px;
+            background: var(--primary-light);
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.6;
+            color: var(--text);
+            margin-bottom: 20px;
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .upload-zone {
+                padding: 36px 20px;
+            }
+
+            .ratio-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Animations */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            animation: slideIn 0.4s ease;
+        }
+    </style>
 </head>
 <body>
-<header><h1>KUSOM Watermark Tool</h1><p>Photo and video watermark studio</p></header>
-<main>
-<div class="column">
-<section class="card"><h2>1. Upload media</h2>
-<div class="zone" id="zone"><span class="icon">📁</span><strong>Choose photos or videos</strong><small>Choose multiple files or drop them here.</small>
-<div class="pickerActions">
-<label class="picker">Photos<input class="mediaPicker" type="file" accept="image/*" multiple></label>
-<label class="picker">Videos<input class="mediaPicker" type="file" accept="video/*" multiple></label>
-<label class="picker">Files / mixed<input class="mediaPicker" type="file" accept="image/*,video/*" multiple></label>
-</div></div>
-<div class="nav"><span id="count" class="muted">0 files</span><div class="actions"><button id="remove" class="btn secondary remove" disabled>Remove selected</button><button id="clear" class="btn secondary" disabled>Clear</button></div></div>
-</section>
-<section class="card"><h2>2. Preview</h2>
-<div class="stage" id="stage"><div class="empty" id="empty">Upload media to see your watermark.</div><canvas id="preview" hidden></canvas></div>
-<div class="nav"><button class="btn secondary" id="prev" disabled>‹ Previous</button><span id="index" class="muted">0 / 0</span><button class="btn secondary" id="next" disabled>Next ›</button></div>
-<div class="filename" id="filename"></div><div id="thumbs" class="thumbs"></div><small>Swipe the preview or use the arrows to move between files. Videos show a still frame.</small>
-</section>
-</div>
-<div class="column">
-<section class="card" id="settings"><h2>3. Customize watermark</h2>
-<label class="field" for="ratio">Output aspect ratio</label><select class="control" id="ratio"><option value="original">Original dimensions</option><option value="9:16">9:16 Story</option><option value="4:5">4:5 Portrait</option><option value="1:1">1:1 Square</option><option value="16:9">16:9 Landscape</option></select>
-<label class="field" for="opacity">Bar opacity</label><div class="range"><input id="opacity" type="range" min="0" max="100"><output id="opacityOut"></output></div>
-<label class="field" for="height">Bar height</label><div class="range"><input id="height" type="range" min="10" max="100"><output id="heightOut"></output></div>
-<label class="field" for="position">Bar bottom position</label><div class="range"><input id="position" type="range" min="0" max="100"><output id="positionOut"></output></div>
-<label class="field" for="color">Bar color</label><input class="control" id="color" type="color">
-<label class="field" for="text1">Left text</label><input class="control" id="text1" type="text">
-<label class="field" for="text2">Center text</label><input class="control" id="text2" type="text">
-<label class="field" for="text3">Right text</label><input class="control" id="text3" type="text">
-<div class="divider"></div><div class="actions"><button class="btn secondary" id="reset">Reset defaults</button><button class="btn secondary" id="saveDefaults">Save as defaults</button></div>
-</section>
-<section class="card"><h2>4. Download</h2><p class="muted">Images export as full resolution PNG. Videos are rendered at source size by default and encoded at high bitrate. Video encoding can change quality and format.</p>
-<label class="field" for="quality">Video quality</label><select class="control" id="quality"><option value="high">High bitrate</option><option value="max">Maximum bitrate</option></select>
-<div class="divider"></div><div class="actions"><button class="btn full" id="bulk" disabled>Download all files</button><button class="btn secondary full" id="zip" disabled>Download ZIP</button><button class="btn full" id="shareReady" hidden>Save prepared files to device</button></div>
-<div id="readyFiles" class="status" hidden></div>
-<div id="progressArea" hidden><progress id="progress" max="1" value="0"></progress><button class="btn secondary" id="cancel">Cancel export</button></div><div id="status" class="status muted" role="status" aria-live="polite"></div>
-</section>
-</div>
-</main>
-<script>
-'use strict';
-const $=id=>document.getElementById(id);
-const defaults={opacity:75,height:40,position:67,color:'#77241c',text1:'placement@kusom.edu.np',text2:'KU SOM Placement Cell',text3:'@kusomplacementcell',ratio:'original'};
-const keys=Object.keys(defaults);
-let saved={...defaults};
-try{saved={...defaults,...JSON.parse(localStorage.getItem('kusomWatermarkDefaults')||'{}')};}catch(e){}
-let items=[],selected=0,busy=false,aborter=null,previewVersion=0;
-function settings(){return Object.fromEntries(keys.map(k=>[k,$(k).value]));}
-function setSettings(s){keys.forEach(k=>{$(k).value=s[k]??defaults[k];});updateLabels();}
-function updateLabels(){['opacity','height','position'].forEach(k=>{$(k+'Out').textContent=$(k).value+(k==='height'?'px':'%');});}
-function message(s,error=false){$('status').textContent=s;$('status').classList.toggle('error',error);}
-function dimensions(media){return media.videoWidth?[media.videoWidth,media.videoHeight]:[media.naturalWidth,media.naturalHeight];}
-function outputSize(w,h,ratio){if(ratio==='original')return [w,h];const [a,b]=ratio.split(':').map(Number);const r=a/b;return w/h>r?[w,Math.ceil(w/r)]:[Math.ceil(h*r),h];}
-function render(canvas,media,s,preview=false){
- const [w,h]=dimensions(media);if(!w||!h)throw Error('Media dimensions are unavailable.');
- const [ow,oh]=outputSize(w,h,s.ratio);
- const scale=preview?Math.min(1,1400/ow,1400/oh):1;
- if(!preview&&(ow*oh>100000000||ow>32767||oh>32767))throw Error('Media exceeds the browser canvas size limit.');
- const cw=Math.max(1,Math.round(ow*scale)),ch=Math.max(1,Math.round(oh*scale));
- if(canvas.width!==cw)canvas.width=cw;if(canvas.height!==ch)canvas.height=ch;
- const ctx=canvas.getContext('2d');if(!ctx)throw Error('Not enough memory to render this media.');
- ctx.setTransform(cw/ow,0,0,ch/oh,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- const imageX=(ow-w)/2,imageY=(oh-h)/2;
- ctx.clearRect(0,0,ow,oh);if(ow!==w||oh!==h){ctx.fillStyle=s.color;ctx.fillRect(0,0,ow,oh);}ctx.drawImage(media,imageX,imageY,w,h);
- const bar=Math.min(h,Math.max(1,Number(s.height)*w/1080));
- const bottom=imageY+Math.max(bar,Math.min(h,h*Number(s.position)/100)),top=bottom-bar;
- ctx.save();ctx.globalAlpha=Number(s.opacity)/100;ctx.fillStyle=s.color;ctx.fillRect(imageX,top,w,bar);ctx.restore();
- ctx.fillStyle='#fff';ctx.textBaseline='middle';const size=Math.max(1,Math.round(bar*.4));ctx.font=`700 ${size}px system-ui, sans-serif`;
- const margin=w*.05,y=top+bar/2,maxWidth=w*.29;
- [[s.text1,'left',imageX+margin],[s.text2,'center',imageX+w/2],[s.text3,'right',imageX+w-margin]].forEach(([t,align,x])=>{ctx.textAlign=align;ctx.fillText(t,x,y,maxWidth);});
-}
-function refreshPreview(){
- const version=++previewVersion,item=items[selected];$('empty').hidden=!!item;$('preview').hidden=!item;
- if(item){try{render($('preview'),item.media,settings(),true);}catch(e){message(e.message,true);}}
- $('index').textContent=item?`${selected+1} / ${items.length}`:'0 / 0';$('filename').textContent=item?item.file.name:'';
- $('count').textContent=`${items.length} file${items.length===1?'':'s'}`;
- $('prev').disabled=busy||selected<=0;$('next').disabled=busy||selected>=items.length-1;
- ['remove','clear','bulk','zip'].forEach(id=>{$(id).disabled=busy||!items.length;});
- [...$('thumbs').children].forEach((el,i)=>{el.classList.toggle('selected',i===selected);el.setAttribute('aria-current',i===selected?'true':'false');});
-}
-function select(i){if(busy||i<0||i>=items.length)return;selected=i;refreshPreview();const strip=$('thumbs'),thumb=strip.children[i];if(thumb){const left=thumb.offsetLeft-strip.offsetLeft;if(left<strip.scrollLeft)strip.scrollLeft=left;else if(left+thumb.offsetWidth>strip.scrollLeft+strip.clientWidth)strip.scrollLeft=left+thumb.offsetWidth-strip.clientWidth;}}
-function rebuildThumbs(){
- $('thumbs').replaceChildren();items.forEach((item,i)=>{const b=document.createElement('button');b.className='thumb';b.title=item.file.name;b.setAttribute('aria-label',`Preview ${item.file.name}`);
- const img=document.createElement('img');img.src=item.thumb;img.alt='';b.append(img);const tag=document.createElement('span');tag.textContent=item.video?'VIDEO':'IMG';b.append(tag);b.onclick=()=>select(i);$('thumbs').append(b);});refreshPreview();
-}
-function eventOnce(el,event,timeout=20000){return new Promise((resolve,reject)=>{let timer;const clean=()=>{clearTimeout(timer);el.removeEventListener(event,ok);el.removeEventListener('error',bad);};const ok=()=>{clean();resolve();};const bad=()=>{clean();reject(Error('The browser could not decode this file.'));};el.addEventListener(event,ok,{once:true});el.addEventListener('error',bad,{once:true});timer=setTimeout(()=>{clean();reject(Error('Media loading timed out.'));},timeout);});}
-async function loadItem(file){
- const video=file.type.startsWith('video/')||/\.(mp4|mov|webm|m4v|avi|mkv)$/i.test(file.name);
- const url=URL.createObjectURL(file);let media;
- try{
- if(video){media=document.createElement('video');media.preload='auto';media.playsInline=true;media.setAttribute('webkit-playsinline','');media.muted=true;
- const ready=eventOnce(media,'loadeddata');media.src=url;
- // Some phones defer loading a frame until playback is requested.
- const playback=media.play();if(playback)playback.catch(()=>{});
- await ready;media.pause();
- }else{media=new Image();const ready=eventOnce(media,'load');media.src=url;await ready;}
- const [w,h]=dimensions(media);if(!w||!h)throw Error('No picture found.');const c=document.createElement('canvas');const scale=Math.min(1,160/w,120/h);c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));c.getContext('2d').drawImage(media,0,0,c.width,c.height);
- return {file,video,url,media,thumb:c.toDataURL('image/jpeg',.8)};
- }catch(e){URL.revokeObjectURL(url);throw e;}
-}
-let loading=false;
-async function addFiles(files){if(busy||loading)return;loading=true;setLocked(true);const errors=[];let added=0;
- try{for(const file of files){message(`Loading ${file.name}…`);try{if(!/^(image|video)\//.test(file.type)&&! /\.(png|jpe?g|webp|gif|bmp|avif|heic|mp4|mov|webm|m4v|avi|mkv)$/i.test(file.name))throw Error('Unsupported file type.');items.push(await loadItem(file));added++;}catch(e){errors.push(`${file.name}: ${e.message}`);}}}
- finally{loading=false;setLocked(false);rebuildThumbs();message(`${added} file(s) added.`+(errors.length?'\n'+errors.join('\n'):''),!!errors.length);}
-}
-function release(item){if(item.video){item.media.pause();item.media.removeAttribute('src');item.media.load();}URL.revokeObjectURL(item.url);}
-function setLocked(lock){document.querySelectorAll('.mediaPicker').forEach(el=>el.disabled=lock);$('settings').querySelectorAll('input,select,button').forEach(el=>el.disabled=lock);['quality','remove','clear','bulk','zip','prev','next'].forEach(id=>$(id).disabled=lock);}
-document.querySelectorAll('.mediaPicker').forEach(picker=>{
- picker.addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(files.length)await addFiles(files);});
-});
-['dragenter','dragover'].forEach(ev=>$('zone').addEventListener(ev,e=>{e.preventDefault();$('zone').classList.add('active');}));
-['dragleave','drop'].forEach(ev=>$('zone').addEventListener(ev,e=>{e.preventDefault();$('zone').classList.remove('active');}));
-$('zone').ondrop=e=>addFiles([...e.dataTransfer.files]);
-$('prev').onclick=()=>select(selected-1);$('next').onclick=()=>select(selected+1);
-let touchX=0,touchY=0;$('stage').addEventListener('touchstart',e=>{touchX=e.changedTouches[0].clientX;touchY=e.changedTouches[0].clientY;},{passive:true});
-$('stage').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-touchX,dy=e.changedTouches[0].clientY-touchY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))select(selected+(dx<0?1:-1));},{passive:true});
-document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName))return;if(e.key==='ArrowLeft')select(selected-1);if(e.key==='ArrowRight')select(selected+1);});
-$('remove').onclick=()=>{if(busy||loading||!items.length)return;release(items.splice(selected,1)[0]);selected=Math.max(0,Math.min(selected,items.length-1));rebuildThumbs();};
-$('clear').onclick=()=>{if(busy||loading)return;items.forEach(release);items=[];selected=0;rebuildThumbs();message('');};
-keys.forEach(k=>$(k).addEventListener('input',()=>{updateLabels();refreshPreview();}));
-$('reset').onclick=()=>{setSettings(saved);refreshPreview();message('Defaults restored.');};
-$('saveDefaults').onclick=()=>{saved=settings();try{localStorage.setItem('kusomWatermarkDefaults',JSON.stringify(saved));message('Defaults saved on this browser.');}catch(e){message('Defaults updated for this session.');}};
-function png(canvas){return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG export failed.')),'image/png'));}
-function checkAbort(){if(aborter?.signal.aborted)throw new DOMException('Export cancelled','AbortError');}
-function exportName(item,ext){return item.file.name.replace(/\.[^.]+$/,'')+'_WM.'+ext;}
-function recorderType(){return ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));}
-async function exportVideo(item,s,onProgress){
- const mime=recorderType();if(!mime||!HTMLCanvasElement.prototype.captureStream)throw Error('Video export requires a browser with MediaRecorder and canvas capture support.');
- const v=document.createElement('video');v.playsInline=true;v.preload='auto';const ready=eventOnce(v,'loadeddata');v.src=item.url;await ready;
- const c=document.createElement('canvas');render(c,v,s);const stream=c.captureStream(0);let audioCtx,source,recorder,frameId,rafId,stopped=false;
- try{
- const track=stream.getVideoTracks()[0];if(!track.requestFrame)throw Error('This browser cannot capture video frames.');
- const AudioContextClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioContextClass)throw Error('Audio export is unavailable in this browser.');
- audioCtx=new AudioContextClass();source=audioCtx.createMediaElementSource(v);const dest=audioCtx.createMediaStreamDestination();source.connect(dest);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));await audioCtx.resume();
- const rate=Number($('quality').value==='max'?0.95:0.5);const bitrate=Math.max(12000000,Math.min(250000000,Math.round(c.width*c.height*30*rate)));
- recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate,audioBitsPerSecond:320000});const chunks=[];
- const finished=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};recorder.onerror=e=>reject(e.error||Error('Video encoding failed.'));recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType}));});
- const ended=new Promise((resolve,reject)=>{v.onended=resolve;v.onerror=()=>reject(Error('Video playback failed.'));aborter.signal.addEventListener('abort',()=>reject(new DOMException('Export cancelled','AbortError')),{once:true});});
- const draw=()=>{if(stopped)return;try{render(c,v,s);track.requestFrame();onProgress(Number.isFinite(v.duration)&&v.duration>0?v.currentTime/v.duration:0);}catch(e){v.onerror?.();return;}
- if(v.requestVideoFrameCallback)frameId=v.requestVideoFrameCallback(draw);else rafId=requestAnimationFrame(draw);};
- recorder.start(1000);track.requestFrame();await v.play();draw();await ended;stopped=true;render(c,v,s);track.requestFrame();recorder.stop();const blob=await finished;
- if(!blob.size)throw Error('The video encoder returned an empty file.');return {blob,name:exportName(item,mime.includes('mp4')?'mp4':'webm')};
- }finally{stopped=true;v.pause();if(frameId!==undefined)v.cancelVideoFrameCallback?.(frameId);if(rafId!==undefined)cancelAnimationFrame(rafId);if(recorder&&recorder.state!=='inactive')recorder.stop();stream.getTracks().forEach(t=>t.stop());source?.disconnect();if(audioCtx)await audioCtx.close();v.removeAttribute('src');v.load();}
-}
-async function exportItem(item,s,progress){checkAbort();if(item.video)return exportVideo(item,s,progress);const c=document.createElement('canvas');render(c,item.media,s);const blob=await png(c);progress(1);return {blob,name:exportName(item,'png')};}
-function saveBlob(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-// Every export is rendered from a fresh snapshot of the current controls.
-let prepared = [];
-function clearPrepared(){
- prepared = [];
- $('shareReady').hidden = true;
- $('readyFiles').hidden = true;
- $('readyFiles').replaceChildren();
-}
-function exportStamp(){
- const d = new Date();
- return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'_'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')+String(d.getSeconds()).padStart(2,'0')+'_'+String(d.getMilliseconds()).padStart(3,'0');
-}
-function showReadyFiles(files){
- clearPrepared();
- prepared = files;
- $('readyFiles').hidden = false;
- const note = document.createElement('p');
- note.textContent = 'If your browser blocks multiple downloads, use the individual links below.';
- $('readyFiles').append(note);
- for(const f of files){
-  const a = document.createElement('a');
-  const url = URL.createObjectURL(f.blob);
-  a.href = url; a.download = f.name; a.textContent = f.name;
-  a.style.display = 'block';
-  $('readyFiles').append(a);
-  a.addEventListener('click',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true});
-  preparedUrls.push(url);
- }
-}
-let preparedUrls = [];
-const oldClearPrepared = clearPrepared;
-clearPrepared = function(){
- preparedUrls.forEach(url=>URL.revokeObjectURL(url));
- preparedUrls = [];
- oldClearPrepared();
-};
-function shareable(files){
- const list = files.map(f=>new File([f.blob],f.name,{type:f.blob.type}));
- return navigator.canShare && navigator.canShare({files:list}) ? list : null;
-}
-async function sharePrepared(){
- const files = shareable(prepared);
- if(!files){ message('Sharing is unavailable. Use the download links below.',true); return; }
- try{
-  await navigator.share({files,title:'KUSOM Watermarked Media'});
-  message('Files shared. Choose Save to Photos on your device if available.');
- }catch(e){
-  if(e.name !== 'AbortError') message('Sharing could not start. Use the download links below.',true);
- }
-}
-const crcTable = Uint32Array.from({length:256},(_,n)=>{
- let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0;
-});
-async function crc32(blob){
- let c=0xffffffff;
- for(let p=0;p<blob.size;p+=1048576){
-  checkAbort();
-  const bytes=new Uint8Array(await blob.slice(p,p+1048576).arrayBuffer());
-  for(const b of bytes)c=crcTable[(c^b)&255]^(c>>>8);
- }
- return (c^0xffffffff)>>>0;
-}
-function zipHeader(n){const bytes=new Uint8Array(n);return [bytes,new DataView(bytes.buffer)];}
-async function makeZip(files){
- if(files.length>65535)throw Error('Too many files for a standard ZIP.');
- const local=[],central=[],used=new Set();
- let offset=0,centralSize=0;
- for(const f of files){
-  let name=f.name,n=1;
-  while(used.has(name))name=f.name.replace(/(\.[^.]+)$/,'_'+n+++'$1');
-  used.add(name);
-  const encoded=new TextEncoder().encode(name),size=f.blob.size,crc=await crc32(f.blob);
-  if(encoded.length>65535||size>0xffffffff||offset+30+encoded.length+size>0xffffffff)throw Error('ZIP exceeds standard ZIP size limits. Use Download all files.');
-  const [lb,l]=zipHeader(30);
-  l.setUint32(0,0x04034b50,true);l.setUint16(4,20,true);l.setUint16(6,0x800,true);l.setUint16(12,33,true);
-  l.setUint32(14,crc,true);l.setUint32(18,size,true);l.setUint32(22,size,true);l.setUint16(26,encoded.length,true);
-  const [cb,c]=zipHeader(46);
-  c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x800,true);c.setUint16(14,33,true);
-  c.setUint32(16,crc,true);c.setUint32(20,size,true);c.setUint32(24,size,true);c.setUint16(28,encoded.length,true);c.setUint32(42,offset,true);
-  local.push(lb,encoded,f.blob);central.push(cb,encoded);
-  offset+=30+encoded.length+size;centralSize+=46+encoded.length;
- }
- if(offset+centralSize+22>0xffffffff)throw Error('ZIP exceeds 4 GB. Use Download all files.');
- const [end,e]=zipHeader(22);
- e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);
- e.setUint32(12,centralSize,true);e.setUint32(16,offset,true);
- return new Blob([...local,...central,end],{type:'application/zip'});
-}
-async function runExport(asZip){
- if(busy||loading||!items.length)return;
- clearPrepared();
- const list=[...items];
- const s=settings();
- const stamp=exportStamp();
- busy=true;aborter=new AbortController();setLocked(true);
- $('progressArea').hidden=false;$('progress').value=0;
- const results=[];
- try{
-  for(let i=0;i<list.length;i++){
-   checkAbort();
-   message('Exporting '+(i+1)+'/'+list.length+': '+list[i].file.name+(list[i].video?'\nVideo export runs in real time. Keep this tab open.':''));
-   const result=await exportItem(list[i],s,p=>{$('progress').value=(i+Math.min(1,p))/list.length;});
-   result.name=result.name.replace(/(\.[^.]+)$/,'_'+stamp+'_'+(i+1)+'$1');
-   results.push(result);
-  }
-  checkAbort();
-  if(asZip){
-   message('Preparing ZIP…');
-   const zip=await makeZip(results);
-   checkAbort();
-   saveBlob(zip,'KUSOM_Watermarked_'+stamp+'.zip');
-   message('ZIP download started.');
-  }else{
-   showReadyFiles(results);
-   if(shareable(results)){
-    $('shareReady').hidden=false;
-    message('Files are ready. Tap Save prepared files to device, then choose Save to Photos or Save to Files.');
-    if(navigator.userActivation?.isActive) await sharePrepared();
-   }else{
-    for(let i=0;i<results.length;i++){
-     saveBlob(results[i].blob,results[i].name);
-     if(i<results.length-1)await new Promise(resolve=>setTimeout(resolve,350));
-    }
-    message('Individual downloads started. Your browser may ask you to allow multiple downloads.');
-   }
-  }
- }catch(e){message(e.name==='AbortError'?'Export cancelled.':'Export failed: '+e.message,e.name!=='AbortError');}
- finally{busy=false;aborter=null;setLocked(false);$('progressArea').hidden=true;refreshPreview();}
-}
+    <div class="header">
+        <h1>📸 KUSOM Photo Watermark Tool</h1>
+        <p>Add watermarks and format photos for social media</p>
+    </div>
 
-$('bulk').onclick=()=>runExport(false);
-$('zip').onclick=()=>runExport(true);
-$('shareReady').onclick=()=>sharePrepared();
-$('cancel').onclick=()=>aborter?.abort();
-keys.forEach(k=>{
- $(k).addEventListener('change',()=>{clearPrepared();updateLabels();refreshPreview();});
- $(k).addEventListener('input',clearPrepared);
-});
-$('reset').addEventListener('click',clearPrepared);
-$('remove').addEventListener('click',clearPrepared);
-$('clear').addEventListener('click',clearPrepared);
-setSettings(saved);refreshPreview();
-</script>
+    <div class="container">
+        <div class="main-grid">
+            <!-- Left Column -->
+            <div class="left-column">
+                <!-- Upload Section -->
+                <div class="card">
+                    <div class="card-title">
+                        <span>📁 Upload Photos</span>
+                        <span class="badge" id="photoCount">0</span>
+                    </div>
+
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="upload-icon">📷</div>
+                        <div class="upload-text">Click or drag photos here</div>
+                        <div class="upload-subtext">Supports JPG, PNG • Multiple files</div>
+                        <input type="file" id="fileInput" accept="image/*" multiple>
+                    </div>
+
+                    <div class="preview-grid" id="previewGrid"></div>
+                </div>
+
+                <!-- Aspect Ratio -->
+                <div class="card">
+                    <div class="card-title">📐 Format</div>
+
+                    <div class="info-box">
+                        <strong>Quick Guide:</strong> 9:16 for Stories/Reels • 4:5 for Feed Posts • 1:1 for Square • 16:9 for YouTube
+                    </div>
+
+                    <div class="ratio-grid">
+                        <div class="ratio-option">
+                            <input type="radio" name="ratio" id="ratio1" value="9:16">
+                            <label for="ratio1">
+                                <span class="ratio-name">9:16</span>
+                                <span class="ratio-desc">Stories & Reels</span>
+                            </label>
+                        </div>
+                        <div class="ratio-option">
+                            <input type="radio" name="ratio" id="ratio2" value="4:5" checked>
+                            <label for="ratio2">
+                                <span class="ratio-name">4:5</span>
+                                <span class="ratio-desc">Feed Posts</span>
+                            </label>
+                        </div>
+                        <div class="ratio-option">
+                            <input type="radio" name="ratio" id="ratio3" value="1:1">
+                            <label for="ratio3">
+                                <span class="ratio-name">1:1</span>
+                                <span class="ratio-desc">Square</span>
+                            </label>
+                        </div>
+                        <div class="ratio-option">
+                            <input type="radio" name="ratio" id="ratio4" value="16:9">
+                            <label for="ratio4">
+                                <span class="ratio-name">16:9</span>
+                                <span class="ratio-desc">YouTube</span>
+                            </label>
+                        </div>
+                        <div class="ratio-option">
+                            <input type="radio" name="ratio" id="ratio5" value="original">
+                            <label for="ratio5">
+                                <span class="ratio-name">Original</span>
+                                <span class="ratio-desc">No Resize</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column -->
+            <div class="right-column">
+                <!-- Watermark Settings -->
+                <div class="card">
+                    <div class="card-title">
+                        <span id="adminSettingsIcon" style="cursor: pointer;" title="Admin: Change Global Defaults">⚙️</span>
+                        <span>Watermark</span>
+                    </div>
+
+                    <div class="settings-toggle" id="settingsToggle">
+                        <span>Customize Settings</span>
+                        <span id="toggleIcon">▼</span>
+                    </div>
+
+                    <div class="settings-content" id="settingsContent">
+                        <div class="setting-group">
+                            <label class="setting-label">Bar Opacity</label>
+                            <div class="slider-container">
+                                <div class="slider-wrapper">
+                                    <input type="range" class="slider" id="opacitySlider" min="0" max="100" value="75">
+                                </div>
+                                <span class="slider-value" id="opacityValue">75%</span>
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Bar Height</label>
+                            <div class="slider-container">
+                                <div class="slider-wrapper">
+                                    <input type="range" class="slider" id="heightSlider" min="10" max="100" value="40">
+                                </div>
+                                <span class="slider-value" id="heightValue">40px</span>
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Watermark Position (Vertical)</label>
+                            <div class="slider-container">
+                                <div class="slider-wrapper">
+                                    <input type="range" class="slider" id="positionSlider" min="0" max="100" value="67">
+                                </div>
+                                <span class="slider-value" id="positionValue">67%</span>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+                                0% = Top • 50% = Middle • 67% = Default • 100% = Bottom
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Left Text</label>
+                            <input type="text" class="setting-input" id="text1" value="placement@kusom.edu.np">
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Center Text</label>
+                            <input type="text" class="setting-input" id="text2" value="KU SOM Placement Cell">
+                        </div>
+
+                        <div class="setting-group">
+                            <label class="setting-label">Right Text</label>
+                            <input type="text" class="setting-input" id="text3" value="@kusomplacementcell">
+                        </div>
+
+                        <button class="reset-defaults-btn" id="resetDefaultsBtn">
+                            🔄 Reset to Default Settings
+                        </button>
+                    </div>
+
+                    <div class="preview-container">
+                        <canvas id="previewCanvas"></canvas>
+                        <div class="preview-hint">Live preview • Updates as you change settings</div>
+                    </div>
+                </div>
+
+                <!-- Download Section -->
+                <div class="card">
+                    <div class="card-title">💾 Download</div>
+
+                    <button class="btn" id="downloadAppleBtn" disabled>
+                        <svg class="apple-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01M12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/>
+                        </svg>
+                        <span>Save to Photos (iPhone/iPad)</span>
+                    </button>
+
+                    <button class="btn" id="downloadAndroidBtn" disabled>
+                        <svg class="apple-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.6,9.48l1.84-3.18c0.16-0.31,0.04-0.69-0.26-0.85c-0.29-0.15-0.65-0.06-0.83,0.22l-1.88,3.24 c-2.86-1.21-6.08-1.21-8.94,0L5.65,5.67c-0.19-0.29-0.58-0.38-0.87-0.2C4.5,5.65,4.41,6.01,4.56,6.3L6.4,9.48 C3.3,11.25,1.28,14.44,1,18h22C22.72,14.44,20.7,11.25,17.6,9.48z M7,15.25c-0.69,0-1.25-0.56-1.25-1.25 c0-0.69,0.56-1.25,1.25-1.25S8.25,13.31,8.25,14C8.25,14.69,7.69,15.25,7,15.25z M17,15.25c-0.69,0-1.25-0.56-1.25-1.25 c0-0.69,0.56-1.25,1.25-1.25s1.25,0.56,1.25,1.25C18.25,14.69,17.69,15.25,17,15.25z"/>
+                        </svg>
+                        <span>Save to Gallery (Android/PC)</span>
+                    </button>
+
+                    <button class="btn btn-secondary" id="downloadZipBtn" disabled>
+                        <span class="btn-icon">📦</span>
+                        <span>Download as ZIP (All Devices)</span>
+                    </button>
+
+                    <div class="progress-container" id="progressContainer">
+                        <div class="progress-bar-wrapper">
+                            <div class="progress-bar" id="progressBar">0%</div>
+                        </div>
+                    </div>
+
+                    <div class="status-message" id="statusMessage"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Admin Panel -->
+    <div class="admin-trigger" id="adminTrigger"></div>
+    <div class="admin-overlay" id="adminOverlay"></div>
+    <div class="admin-panel" id="adminPanel">
+        <h3>🔧 Admin: Set Global Defaults</h3>
+        <div class="admin-setting">
+            <label>Default Opacity (%)</label>
+            <input type="number" id="adminOpacity" min="0" max="100" value="75">
+        </div>
+        <div class="admin-setting">
+            <label>Default Bar Height (px)</label>
+            <input type="number" id="adminHeight" min="10" max="100" value="40">
+        </div>
+        <div class="admin-setting">
+            <label>Default Position (%)</label>
+            <input type="number" id="adminPosition" min="0" max="100" value="67">
+        </div>
+        <div class="admin-setting">
+            <label>Default Left Text</label>
+            <input type="text" id="adminText1" value="placement@kusom.edu.np">
+        </div>
+        <div class="admin-setting">
+            <label>Default Center Text</label>
+            <input type="text" id="adminText2" value="KU SOM Placement Cell">
+        </div>
+        <div class="admin-setting">
+            <label>Default Right Text</label>
+            <input type="text" id="adminText3" value="@kusomplacementcell">
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 12px; padding: 10px; background: var(--bg); border-radius: 6px;">
+            💡 These defaults will apply to all users using this HTML file and persist in browser storage.
+        </div>
+        <div class="admin-buttons">
+            <button class="admin-save" id="adminSave">Save Defaults</button>
+            <button class="admin-cancel" id="adminCancel">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== GLOBAL DEFAULTS (Admin Configurable) ====================
+        let DEFAULTS = {
+            opacity: 75,
+            height: 40,
+            position: 67,
+            text1: "placement@kusom.edu.np",
+            text2: "KU SOM Placement Cell",
+            text3: "@kusomplacementcell"
+        };
+
+        // Load defaults from localStorage if available
+        function loadDefaults() {
+            const saved = localStorage.getItem('watermarkDefaults');
+            if (saved) {
+                DEFAULTS = JSON.parse(saved);
+            }
+        }
+
+        // Save defaults to localStorage
+        function saveDefaults() {
+            localStorage.setItem('watermarkDefaults', JSON.stringify(DEFAULTS));
+        }
+
+        // Initialize with defaults
+        loadDefaults();
+        // State
+        let photos = [];
+        let processedBlobs = [];
+
+        // Elements
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const previewGrid = document.getElementById('previewGrid');
+        const photoCount = document.getElementById('photoCount');
+        const settingsToggle = document.getElementById('settingsToggle');
+        const settingsContent = document.getElementById('settingsContent');
+        const toggleIcon = document.getElementById('toggleIcon');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const downloadAppleBtn = document.getElementById('downloadAppleBtn');
+        const downloadAndroidBtn = document.getElementById('downloadAndroidBtn');
+        const downloadZipBtn = document.getElementById('downloadZipBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // Settings
+        const opacitySlider = document.getElementById('opacitySlider');
+        const opacityValue = document.getElementById('opacityValue');
+        const heightSlider = document.getElementById('heightSlider');
+        const heightValue = document.getElementById('heightValue');
+        const positionSlider = document.getElementById('positionSlider');
+        const positionValue = document.getElementById('positionValue');
+        const text1 = document.getElementById('text1');
+        const text2 = document.getElementById('text2');
+        const text3 = document.getElementById('text3');
+        const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
+
+        // Admin panel elements
+        const adminTrigger = document.getElementById('adminTrigger');
+        const adminSettingsIcon = document.getElementById('adminSettingsIcon');
+        const adminOverlay = document.getElementById('adminOverlay');
+        const adminPanel = document.getElementById('adminPanel');
+        const adminSave = document.getElementById('adminSave');
+        const adminCancel = document.getElementById('adminCancel');
+
+        // Initialize
+        init();
+
+        function init() {
+            applyDefaults();
+            setupEventListeners();
+        }
+
+        function applyDefaults() {
+            opacitySlider.value = DEFAULTS.opacity;
+            opacityValue.textContent = DEFAULTS.opacity + '%';
+            heightSlider.value = DEFAULTS.height;
+            heightValue.textContent = DEFAULTS.height + 'px';
+            positionSlider.value = DEFAULTS.position;
+            positionValue.textContent = DEFAULTS.position + '%';
+            text1.value = DEFAULTS.text1;
+            text2.value = DEFAULTS.text2;
+            text3.value = DEFAULTS.text3;
+        }
+
+        function setupEventListeners() {
+            // Upload
+            uploadZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', handleFiles);
+
+            uploadZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadZone.classList.add('active');
+            });
+
+            uploadZone.addEventListener('dragleave', () => {
+                uploadZone.classList.remove('active');
+            });
+
+            uploadZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadZone.classList.remove('active');
+                const dt = e.dataTransfer;
+                fileInput.files = dt.files;
+                handleFiles();
+            });
+
+            // Settings toggle
+            settingsToggle.addEventListener('click', () => {
+                settingsContent.classList.toggle('open');
+                toggleIcon.textContent = settingsContent.classList.contains('open') ? '▲' : '▼';
+            });
+
+            // Sliders with snap-to-default and click-to-edit
+            opacitySlider.addEventListener('input', (e) => {
+                let value = parseInt(e.target.value);
+                if (Math.abs(value - DEFAULTS.opacity) <= 2) {
+                    value = DEFAULTS.opacity;
+                    e.target.value = DEFAULTS.opacity;
+                }
+                opacityValue.textContent = value + '%';
+                updatePreview();
+            });
+
+            opacityValue.addEventListener('click', () => {
+                makeValueEditable(opacityValue, opacitySlider, 0, 100, '%');
+            });
+
+            heightSlider.addEventListener('input', (e) => {
+                let value = parseInt(e.target.value);
+                if (Math.abs(value - DEFAULTS.height) <= 2) {
+                    value = DEFAULTS.height;
+                    e.target.value = DEFAULTS.height;
+                }
+                heightValue.textContent = value + 'px';
+                updatePreview();
+            });
+
+            heightValue.addEventListener('click', () => {
+                makeValueEditable(heightValue, heightSlider, 10, 100, 'px');
+            });
+
+            positionSlider.addEventListener('input', (e) => {
+                let value = parseInt(e.target.value);
+                if (Math.abs(value - DEFAULTS.position) <= 2) {
+                    value = DEFAULTS.position;
+                    e.target.value = DEFAULTS.position;
+                }
+                positionValue.textContent = value + '%';
+                updatePreview();
+            });
+
+            positionValue.addEventListener('click', () => {
+                makeValueEditable(positionValue, positionSlider, 0, 100, '%');
+            });
+
+            // Reset to defaults button
+            resetDefaultsBtn.addEventListener('click', () => {
+                applyDefaults();
+                updatePreview();
+            });
+
+            // Admin panel - settings icon click
+            adminSettingsIcon.addEventListener('click', openAdminPanel);
+
+            // Admin panel - triple click bottom right corner (backup method)
+            let clickCount = 0;
+            let clickTimer;
+            adminTrigger.addEventListener('click', () => {
+                clickCount++;
+                if (clickCount === 1) {
+                    clickTimer = setTimeout(() => {
+                        clickCount = 0;
+                    }, 1000);
+                }
+                if (clickCount === 3) {
+                    clearTimeout(clickTimer);
+                    clickCount = 0;
+                    openAdminPanel();
+                }
+            });
+
+            adminOverlay.addEventListener('click', closeAdminPanel);
+            adminCancel.addEventListener('click', closeAdminPanel);
+
+            adminSave.addEventListener('click', () => {
+                DEFAULTS.opacity = parseInt(document.getElementById('adminOpacity').value);
+                DEFAULTS.height = parseInt(document.getElementById('adminHeight').value);
+                DEFAULTS.position = parseInt(document.getElementById('adminPosition').value);
+                DEFAULTS.text1 = document.getElementById('adminText1').value;
+                DEFAULTS.text2 = document.getElementById('adminText2').value;
+                DEFAULTS.text3 = document.getElementById('adminText3').value;
+                saveDefaults();
+                applyDefaults();
+                updatePreview();
+                closeAdminPanel();
+                alert('✓ Global defaults saved successfully!');
+            });
+
+            // Text inputs
+            [text1, text2, text3].forEach(input => {
+                input.addEventListener('input', updatePreview);
+            });
+
+            // Aspect ratio
+            document.querySelectorAll('input[name="ratio"]').forEach(radio => {
+                radio.addEventListener('change', updatePreview);
+            });
+
+            // Download buttons
+            downloadAppleBtn.addEventListener('click', downloadForApple);
+            downloadAndroidBtn.addEventListener('click', downloadForAndroid);
+            downloadZipBtn.addEventListener('click', downloadAsZip);
+        }
+
+        function handleFiles() {
+            const files = Array.from(fileInput.files);
+
+            files.forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        photos.push({
+                            name: file.name,
+                            img: img,
+                            url: e.target.result
+                        });
+                        renderPreviews();
+                        updateUI();
+                        if (photos.length === 1) updatePreview();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderPreviews() {
+            previewGrid.innerHTML = '';
+            photos.forEach((photo, index) => {
+                const item = document.createElement('div');
+                item.className = 'preview-item';
+                item.innerHTML = `
+                    <img src="${photo.url}" alt="${photo.name}">
+                    <button class="remove" data-index="${index}">×</button>
+                `;
+                item.querySelector('.remove').addEventListener('click', () => removePhoto(index));
+                previewGrid.appendChild(item);
+            });
+        }
+
+        function removePhoto(index) {
+            photos.splice(index, 1);
+            processedBlobs = []; // Clear processed blobs
+            renderPreviews();
+            updateUI();
+            if (photos.length > 0) updatePreview();
+            else previewCanvas.getContext('2d').clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+        }
+
+        function updateUI() {
+            photoCount.textContent = photos.length;
+            const hasPhotos = photos.length > 0;
+            downloadAppleBtn.disabled = !hasPhotos;
+            downloadAndroidBtn.disabled = !hasPhotos;
+            downloadZipBtn.disabled = !hasPhotos;
+
+            if (!hasPhotos) {
+                processedBlobs = [];
+                hideStatus();
+                progressContainer.classList.remove('show');
+            }
+        }
+
+        function updatePreview() {
+            if (photos.length === 0) return;
+
+            processImage(photos[0].img, true).then(canvas => {
+                if (canvas) {
+                    // Show actual output size without stretching
+                    // Scale down only if too large for viewport
+                    const containerWidth = window.innerWidth < 768 ?
+                        Math.min(window.innerWidth - 80, 700) :
+                        window.innerWidth < 1024 ? 800 : 350;
+
+                    // Only scale down if image is larger than container
+                    if (canvas.width > containerWidth) {
+                        const scale = containerWidth / canvas.width;
+                        previewCanvas.width = canvas.width * scale;
+                        previewCanvas.height = canvas.height * scale;
+                    } else {
+                        // Show at actual size
+                        previewCanvas.width = canvas.width;
+                        previewCanvas.height = canvas.height;
+                    }
+
+                    const ctx = previewCanvas.getContext('2d');
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+                }
+            });
+        }
+
+        async function processImage(img, isPreview = false) {
+            return new Promise((resolve) => {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+
+                canvas.width = img.width;
+                canvas.height = img.height;
+
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0);
+
+                applyWatermark(ctx, canvas.width, canvas.height);
+
+                const ratio = document.querySelector('input[name="ratio"]:checked').value;
+                const finalCanvas = ratio === 'original' ? canvas : fitToRatio(canvas, ratio);
+
+                if (isPreview) {
+                    resolve(finalCanvas);
+                } else {
+                    finalCanvas.toBlob((blob) => {
+                        resolve(blob);
+                    }, 'image/png', 1.0);
+                }
+            });
+        }
+
+        function applyWatermark(ctx, width, height) {
+            // Use 2x scale for mobile devices to avoid canvas size limits
+            // Mobile browsers often have a max canvas size around 16 million pixels
+            const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+            const scale = isMobile ? 2 : 4;
+            const ssWidth = width * scale;
+            const ssHeight = height * scale;
+
+            // Check if canvas size is too large (mobile limit ~16MP)
+            const maxCanvasSize = 16777216; // 16 million pixels
+            if (ssWidth * ssHeight > maxCanvasSize) {
+                // If too large, render directly without supersampling
+                const baseBarHeight = parseInt(heightSlider.value);
+                const scaledBarHeight = baseBarHeight * (width / 1080);
+                const positionPercent = parseInt(positionSlider.value) / 100;
+                const barBottomY = height * positionPercent;
+                const barTopY = barBottomY - scaledBarHeight;
+
+                const opacity = parseInt(opacitySlider.value) / 100;
+                ctx.fillStyle = `rgba(119, 36, 28, ${opacity})`;
+                ctx.fillRect(0, barTopY, width, scaledBarHeight);
+
+                const fontSize = Math.round(scaledBarHeight * 0.4);
+                ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+                ctx.fillStyle = '#FFFFFF';
+                ctx.textBaseline = 'middle';
+
+                const barCenterY = barTopY + (scaledBarHeight / 2);
+                const margin = width * 0.05;
+
+                ctx.textAlign = 'left';
+                ctx.fillText(text1.value, margin, barCenterY);
+
+                ctx.textAlign = 'center';
+                ctx.fillText(text2.value, width / 2, barCenterY);
+
+                ctx.textAlign = 'right';
+                ctx.fillText(text3.value, width - margin, barCenterY);
+                return;
+            }
+
+            const wmCanvas = document.createElement('canvas');
+            wmCanvas.width = ssWidth;
+            wmCanvas.height = ssHeight;
+            const wmCtx = wmCanvas.getContext('2d');
+
+            const baseBarHeight = parseInt(heightSlider.value);
+            const scaledBarHeight = (baseBarHeight * (width / 1080)) * scale;
+
+            // Position based on slider (0-100% of image height)
+            const positionPercent = parseInt(positionSlider.value) / 100;
+            const barBottomY = ssHeight * positionPercent;
+            const barTopY = barBottomY - scaledBarHeight;
+
+            const opacity = parseInt(opacitySlider.value) / 100;
+            wmCtx.fillStyle = `rgba(119, 36, 28, ${opacity})`;
+            wmCtx.fillRect(0, barTopY, ssWidth, scaledBarHeight);
+
+            const fontSize = Math.round(scaledBarHeight * 0.4);
+            wmCtx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+            wmCtx.fillStyle = '#FFFFFF';
+            wmCtx.textBaseline = 'middle';
+
+            const barCenterY = barTopY + (scaledBarHeight / 2);
+            const margin = ssWidth * 0.05;
+
+            wmCtx.textAlign = 'left';
+            wmCtx.fillText(text1.value, margin, barCenterY);
+
+            wmCtx.textAlign = 'center';
+            wmCtx.fillText(text2.value, ssWidth / 2, barCenterY);
+
+            wmCtx.textAlign = 'right';
+            wmCtx.fillText(text3.value, ssWidth - margin, barCenterY);
+
+            // Downsample for quality
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = width;
+            tempCanvas.height = height;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.imageSmoothingEnabled = true;
+            tempCtx.imageSmoothingQuality = 'high';
+            tempCtx.drawImage(wmCanvas, 0, 0, width, height);
+
+            ctx.drawImage(tempCanvas, 0, 0);
+        }
+
+        function fitToRatio(sourceCanvas, ratio) {
+            const ratios = {
+                '9:16': [1080, 1920],
+                '4:5': [1080, 1350],
+                '1:1': [1080, 1080],
+                '16:9': [1920, 1080]
+            };
+
+            const [w, h] = ratios[ratio];
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#77241C';
+            ctx.fillRect(0, 0, w, h);
+
+            const srcAspect = sourceCanvas.width / sourceCanvas.height;
+            const tgtAspect = w / h;
+
+            let dw, dh, dx, dy;
+
+            if (srcAspect > tgtAspect) {
+                dw = w;
+                dh = w / srcAspect;
+                dx = 0;
+                dy = (h - dh) / 2;
+            } else {
+                dh = h;
+                dw = h * srcAspect;
+                dx = (w - dw) / 2;
+                dy = 0;
+            }
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(sourceCanvas, dx, dy, dw, dh);
+
+            return canvas;
+        }
+
+        async function processAllPhotos() {
+            if (processedBlobs.length === photos.length) return;
+
+            processedBlobs = [];
+            progressContainer.classList.add('show');
+            hideStatus();
+            downloadAppleBtn.disabled = true;
+            downloadAndroidBtn.disabled = true;
+            downloadZipBtn.disabled = true;
+
+            for (let i = 0; i < photos.length; i++) {
+                const blob = await processImage(photos[i].img, false);
+                processedBlobs.push({
+                    blob: blob,
+                    name: photos[i].name.replace(/\.[^.]+$/, '_WM.png')
+                });
+
+                const percent = Math.round(((i + 1) / photos.length) * 100);
+                progressBar.style.width = percent + '%';
+                progressBar.textContent = percent + '%';
+            }
+
+            downloadAppleBtn.disabled = false;
+            downloadAndroidBtn.disabled = false;
+            downloadZipBtn.disabled = false;
+        }
+
+        async function downloadForApple() {
+            if (processedBlobs.length === 0) {
+                await processAllPhotos();
+            }
+
+            showStatus('info', '🍎 Saving ' + processedBlobs.length + ' image(s) to Photos...');
+
+            // Use Web Share API for iOS/iPadOS
+            if (navigator.share && navigator.canShare) {
+                try {
+                    const files = processedBlobs.map(item =>
+                        new File([item.blob], item.name, { type: 'image/png' })
+                    );
+
+                    if (navigator.canShare({ files })) {
+                        await navigator.share({
+                            files: files,
+                            title: 'KUSOM Watermarked Photos'
+                        });
+                        showStatus('success', '✓ Images saved to Photos!');
+                        return;
+                    }
+                } catch (err) {
+                    if (err.name === 'AbortError') {
+                        hideStatus();
+                        return;
+                    }
+                }
+            }
+
+            // Fallback for non-iOS devices
+            showStatus('info', '⬇️ Downloading images...');
+            downloadImagesSequentially();
+        }
+
+        async function downloadForAndroid() {
+            if (processedBlobs.length === 0) {
+                await processAllPhotos();
+            }
+
+            showStatus('info', '🤖 Downloading ' + processedBlobs.length + ' image(s)...');
+
+            // Direct download for Android/PC
+            downloadImagesSequentially();
+        }
+
+        function downloadImagesSequentially() {
+            processedBlobs.forEach((item, index) => {
+                setTimeout(() => {
+                    const url = URL.createObjectURL(item.blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = item.name;
+
+                    // Trigger download
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+
+                    setTimeout(() => URL.revokeObjectURL(url), 100);
+
+                    if (index === processedBlobs.length - 1) {
+                        setTimeout(() => {
+                            showStatus('success', '✓ All ' + processedBlobs.length + ' image(s) downloaded! Check your Downloads folder or Gallery.');
+                        }, 300);
+                    }
+                }, index * 300);
+            });
+        }
+
+        async function downloadAsZip() {
+            if (processedBlobs.length === 0) {
+                await processAllPhotos();
+            }
+
+            showStatus('info', '📦 Creating ZIP file...');
+
+            const zip = new JSZip();
+            processedBlobs.forEach(item => {
+                zip.file(item.name, item.blob);
+            });
+
+            const content = await zip.generateAsync({
+                type: 'blob',
+                compression: 'DEFLATE',
+                compressionOptions: { level: 6 }
+            });
+
+            saveAs(content, `KUSOM_Watermarked_${new Date().toISOString().split('T')[0]}.zip`);
+            showStatus('success', '✓ ZIP file downloaded successfully!');
+        }
+
+        function showStatus(type, message) {
+            statusMessage.className = 'status-message show ' + type;
+            statusMessage.textContent = message;
+        }
+
+        function hideStatus() {
+            statusMessage.classList.remove('show');
+        }
+
+        function makeValueEditable(element, slider, min, max, suffix) {
+            const currentValue = parseInt(element.textContent);
+            const input = document.createElement('input');
+            input.type = 'number';
+            input.className = 'slider-value-input';
+            input.min = min;
+            input.max = max;
+            input.value = currentValue;
+            input.style.width = element.offsetWidth + 'px';
+
+            element.replaceWith(input);
+            input.focus();
+            input.select();
+
+            function restore(newValue) {
+                const span = document.createElement('span');
+                span.className = 'slider-value';
+                span.id = element.id;
+                span.textContent = newValue + suffix;
+                input.replaceWith(span);
+
+                // Re-attach click listener
+                span.addEventListener('click', () => {
+                    makeValueEditable(span, slider, min, max, suffix);
+                });
+
+                // Update slider and preview
+                slider.value = newValue;
+                updatePreview();
+            }
+
+            input.addEventListener('blur', () => {
+                let value = parseInt(input.value) || currentValue;
+                value = Math.max(min, Math.min(max, value));
+                restore(value);
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    input.blur();
+                } else if (e.key === 'Escape') {
+                    restore(currentValue);
+                }
+            });
+        }
+
+        function openAdminPanel() {
+            // Load current defaults into admin form
+            document.getElementById('adminOpacity').value = DEFAULTS.opacity;
+            document.getElementById('adminHeight').value = DEFAULTS.height;
+            document.getElementById('adminPosition').value = DEFAULTS.position;
+            document.getElementById('adminText1').value = DEFAULTS.text1;
+            document.getElementById('adminText2').value = DEFAULTS.text2;
+            document.getElementById('adminText3').value = DEFAULTS.text3;
+
+            adminPanel.classList.add('show');
+            adminOverlay.classList.add('show');
+        }
+
+        function closeAdminPanel() {
+            adminPanel.classList.remove('show');
+            adminOverlay.classList.remove('show');
+        }
+
+        // Responsive preview update
+        window.addEventListener('resize', () => {
+            if (photos.length > 0) updatePreview();
+        });
+    </script>
 </body>
 </html>
